@@ -113,6 +113,7 @@ export default function AdminPage() {
   const [antRepHasta, setAntRepHasta] = useState("");
   const [antRepLoading, setAntRepLoading] = useState(false);
   const [antRepSectores, setAntRepSectores] = useState<string[]>([]);
+  const [antRepSectoresAll, setAntRepSectoresAll] = useState(true);
   const [antRepSectorOpen, setAntRepSectorOpen] = useState(false);
 
   // --- Sanciones ---
@@ -218,6 +219,7 @@ export default function AdminPage() {
 
   // --- Costos por sector ---
   const [costSectoresSel, setCostSectoresSel] = useState<string[]>([]);
+  const [costSectoresAll, setCostSectoresAll] = useState(true);
   const [costPeriodosSel, setCostPeriodosSel] = useState<string[]>([]);
   const [costLoading, setCostLoading] = useState(false);
   const [costData, setCostData] = useState<{ cuil: string; nombre: string; legajo: string; sector: string; rem: number; noRem: number; ret: number; neto: number }[] | null>(null);
@@ -1184,29 +1186,41 @@ export default function AdminPage() {
                     <div className="relative">
                       <Label>Sector (opcional)</Label>
                       <button type="button" onClick={() => setAntRepSectorOpen(o => !o)} className="w-full text-left px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
-                        {antRepSectores.length === 0 ? "— Todos los sectores —" : antRepSectores.length === 1 ? antRepSectores[0] : `${antRepSectores.length} sectores seleccionados`}
+                        {antRepSectoresAll ? "— Todos los sectores —" : antRepSectores.length === 0 ? "— Ningún sector seleccionado —" : antRepSectores.length === 1 ? antRepSectores[0] : `${antRepSectores.length} sectores seleccionados`}
                       </button>
-                      {antRepSectorOpen && (
-                        <div className="absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg p-2">
-                          <label className="flex items-center gap-2 px-2 py-1.5 text-sm border-b border-gray-100 mb-1 font-medium">
-                            <input type="checkbox" checked={antRepSectores.length === 0} onChange={() => { setAntRepSectores([]); setAntRepData([]); setAntRepEdit({}); }} />
-                            Todos los sectores
-                          </label>
-                          {[...new Set(asociados.filter(a => a.sector).map(a => a.sector!))].sort().map(s => (
-                            <label key={s} className="flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-gray-50 rounded">
-                              <input
-                                type="checkbox"
-                                checked={antRepSectores.includes(s)}
-                                onChange={e => {
-                                  setAntRepSectores(prev => e.target.checked ? [...prev, s] : prev.filter(x => x !== s));
-                                  setAntRepData([]); setAntRepEdit({});
-                                }}
-                              />
-                              {s}
+                      {antRepSectorOpen && (() => {
+                        const antSectorList = [...new Set(asociados.filter(a => a.sector).map(a => a.sector!))].sort();
+                        return (
+                          <div className="absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg p-2">
+                            <label className="flex items-center gap-2 px-2 py-1.5 text-sm border-b border-gray-100 mb-1 font-medium">
+                              <input type="checkbox" checked={antRepSectoresAll} onChange={e => {
+                                setAntRepSectoresAll(e.target.checked);
+                                setAntRepSectores(e.target.checked ? [] : antSectorList);
+                                setAntRepData([]); setAntRepEdit({});
+                              }} />
+                              Todos los sectores
                             </label>
-                          ))}
-                        </div>
-                      )}
+                            {antSectorList.map(s => (
+                              <label key={s} className="flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-gray-50 rounded">
+                                <input
+                                  type="checkbox"
+                                  checked={antRepSectoresAll || antRepSectores.includes(s)}
+                                  onChange={e => {
+                                    if (antRepSectoresAll) {
+                                      setAntRepSectoresAll(false);
+                                      setAntRepSectores(antSectorList.filter(x => x !== s));
+                                    } else {
+                                      setAntRepSectores(prev => e.target.checked ? [...prev, s] : prev.filter(x => x !== s));
+                                    }
+                                    setAntRepData([]); setAntRepEdit({});
+                                  }}
+                                />
+                                {s}
+                              </label>
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                   <Btn disabled={antRepLoading} onClick={async () => {
@@ -1217,7 +1231,7 @@ export default function AdminPage() {
                     if (antRepHasta) params.set("fecha_hasta", antRepHasta);
                     const r = await fetch(`/api/anticipos?${params}`);
                     let d: typeof anticipos = await r.json();
-                    if (antRepSectores.length) d = d.filter(a => antRepSectores.includes((a.maestro_asociados as { sector?: string } | undefined)?.sector || ""));
+                    if (!antRepSectoresAll) d = d.filter(a => antRepSectores.includes((a.maestro_asociados as { sector?: string } | undefined)?.sector || ""));
                     if (!d.length) { setMsg({ text: "Sin resultados con esos filtros.", ok: false }); setAntRepLoading(false); return; }
                     setAntRepData(d);
                     const edits: Record<number, string> = {};
@@ -1910,13 +1924,22 @@ export default function AdminPage() {
                     <Label>Sectores (uno o más)</Label>
                     <div className="border border-gray-200 rounded-lg max-h-40 overflow-y-auto p-2 space-y-1">
                       <label className="flex items-center gap-2 text-sm font-medium px-2 py-1 border-b border-gray-100 mb-1">
-                        <input type="checkbox" checked={costSectoresSel.length === 0} onChange={() => { setCostSectoresSel([]); setCostData(null); }} />
+                        <input type="checkbox" checked={costSectoresAll} onChange={e => {
+                          setCostSectoresAll(e.target.checked);
+                          setCostSectoresSel(e.target.checked ? [] : sectores.map(s => s.nombre));
+                          setCostData(null);
+                        }} />
                         Todos los sectores
                       </label>
                       {sectores.map(s => (
                         <label key={s.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 px-2 py-1 rounded">
-                          <input type="checkbox" checked={costSectoresSel.includes(s.nombre)} onChange={e => {
-                            setCostSectoresSel(prev => e.target.checked ? [...prev, s.nombre] : prev.filter(x => x !== s.nombre));
+                          <input type="checkbox" checked={costSectoresAll || costSectoresSel.includes(s.nombre)} onChange={e => {
+                            if (costSectoresAll) {
+                              setCostSectoresAll(false);
+                              setCostSectoresSel(sectores.map(x => x.nombre).filter(x => x !== s.nombre));
+                            } else {
+                              setCostSectoresSel(prev => e.target.checked ? [...prev, s.nombre] : prev.filter(x => x !== s.nombre));
+                            }
                             setCostData(null);
                           }} />
                           {s.nombre}
@@ -1990,7 +2013,7 @@ export default function AdminPage() {
                     };
                   });
 
-                  if (costSectoresSel.length) result = result.filter(r => costSectoresSel.includes(r.sector));
+                  if (!costSectoresAll) result = result.filter(r => costSectoresSel.includes(r.sector));
                   result.sort((a, b) => a.sector.localeCompare(b.sector, "es") || a.nombre.localeCompare(b.nombre, "es"));
 
                   if (!result.length) { setMsg({ text: "Sin datos con esos filtros.", ok: false }); setCostLoading(false); return; }
