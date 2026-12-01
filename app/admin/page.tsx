@@ -1195,7 +1195,7 @@ export default function AdminPage() {
                             <label className="flex items-center gap-2 px-2 py-1.5 text-sm border-b border-gray-100 mb-1 font-medium">
                               <input type="checkbox" checked={antRepSectoresAll} onChange={e => {
                                 setAntRepSectoresAll(e.target.checked);
-                                setAntRepSectores(e.target.checked ? [] : antSectorList);
+                                setAntRepSectores([]);
                                 setAntRepData([]); setAntRepEdit({});
                               }} />
                               Todos los sectores
@@ -1926,7 +1926,7 @@ export default function AdminPage() {
                       <label className="flex items-center gap-2 text-sm font-medium px-2 py-1 border-b border-gray-100 mb-1">
                         <input type="checkbox" checked={costSectoresAll} onChange={e => {
                           setCostSectoresAll(e.target.checked);
-                          setCostSectoresSel(e.target.checked ? [] : sectores.map(s => s.nombre));
+                          setCostSectoresSel([]);
                           setCostData(null);
                         }} />
                         Todos los sectores
