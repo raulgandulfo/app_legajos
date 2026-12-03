@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     await auditLog("consulta", "Exportó padrón de asociados");
     const { data } = await supabase
       .from("maestro_asociados")
-      .select("cuil,nro_asociado,nro_legajo,nombre_completo,dni,domicilio,localidad,provincia,telefono,sector,categoria,fecha_ingreso,fecha_salida,activo")
+      .select("cuil,nro_asociado,nro_legajo,nombre_completo,dni,fecha_nacimiento,domicilio,localidad,provincia,telefono,sector,categoria,fecha_ingreso,fecha_salida,activo")
       .order("nombre_completo");
     return NextResponse.json(data || []);
   }
